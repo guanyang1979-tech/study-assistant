@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- 纯黑色背景 -->
+  <rect width="128" height="128" fill="#000000"/>
+  <!-- 纯白色"高"字 -->
+  <g fill="#ffffff">
+    <!-- 顶部的点 -->
+    <rect x="56" y="12" width="16" height="12" rx="2"/>
+    <!-- 上横 -->
+    <rect x="24" y="32" width="80" height="8" rx="2"/>
+    <!-- 中间"口"字 - 左竖 -->
+    <rect x="24" y="48" width="8" height="28" rx="2"/>
+    <!-- 中间"口"字 - 右竖 -->
+    <rect x="96" y="48" width="8" height="28" rx="2"/>
+    <!-- 中间"口"字 - 底横 -->
+    <rect x="24" y="68" width="80" height="8" rx="2"/>
+    <!-- 下半部分 - 左竖 -->
+    <rect x="24" y="84" width="8" height="24" rx="2"/>
+    <!-- 下半部分 - 右竖 -->
+    <rect x="96" y="84" width="8" height="24" rx="2"/>
+    <!-- 下半部分 - 中横 -->
+    <rect x="24" y="96" width="80" height="8" rx="2"/>
+    <!-- 底横 -->
+    <rect x="24" y="104" width="80" height="8" rx="2"/>
+  </g>
+</svg>
