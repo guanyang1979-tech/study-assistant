@@ -149,7 +149,7 @@ export default function LoginPage() {
           <h1 className="text-2xl font-extralight tracking-[0.15em] mb-2" style={{
             background: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.5) 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          }}>高中学习辅助系统</h1>
+          }}>云梯高中学习辅助系统</h1>
           <p className="text-white/20 text-xs tracking-[0.4em] uppercase">Study Assistant</p>
         </div>
 
@@ -289,7 +289,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        <p className="text-center text-white/10 text-xs mt-6 tracking-wider">v1.0.0 · by G.Y</p>
+        <p className="text-center text-white/10 text-xs mt-6 tracking-wider">v1.1.0 · by G.Y</p>
       </div>
     </div>
   )

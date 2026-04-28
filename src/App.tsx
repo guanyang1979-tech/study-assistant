@@ -61,7 +61,7 @@ export default function App() {
       }),
       window.electronAPI.onMenuShowAbout(() => {
         window.electronAPI.getAppVersion().then((v: string) => {
-          alert(`高中学习辅助系统\n版本: ${v}`)
+          alert(`云梯高中学习辅助系统\n版本: ${v}`)
         })
       }),
     ]
