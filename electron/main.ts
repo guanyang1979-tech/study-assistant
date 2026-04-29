@@ -410,7 +410,7 @@ function createSplashWindow() {
       : `${process.env.VITE_DEV_SERVER_URL}/splash.html`
     splashWindow.loadURL(splashUrl)
   } else {
-    splashWindow.loadFile(path.join(__dirname, '../public/splash.html'))
+    splashWindow.loadFile(path.join(__dirname, '../dist/splash.html'))
   }
 
   // 5秒后关闭封面

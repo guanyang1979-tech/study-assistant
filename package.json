@@ -8,7 +8,9 @@
     "dev": "vite",
     "dev:electron": "node scripts/dev.mjs",
     "build:vite": "vite build",
-    "build": "npm run build:vite && electron-builder",
+    "build:electron": "npx tsc electron/main.ts electron/preload.ts --outDir dist-electron --module commonjs --target es2020 --moduleResolution node --esModuleInterop --allowSyntheticDefaultImports --skipLibCheck",
+    "build": "npm run build:vite && npm run build:electron && electron-builder",
+    "postbuild": "node scripts/patch-win-exe-icon.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -45,8 +47,10 @@
     "appId": "com.study.assistant",
     "productName": "云梯高中学习辅助系统",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
+    "icon": "icon.ico",
     "files": [
       "dist/**/*",
       "dist-electron/**/*"
@@ -57,7 +61,7 @@
     "win": {
       "signAndEditExecutable": false,
       "sign": false,
-      "icon": "public/icon.ico"
+      "icon": "icon.ico"
     },
     "nsis": {
       "oneClick": false,
