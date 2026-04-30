@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useAppStore } from '../stores'
 import { streamChatWithAI } from '../services/aiService'
 import { getThemeStyles } from '../styles/theme'
+import { useChatAttachments } from '../hooks/useChatAttachments'
 import type { Message, WrongQuestion } from '../types'
 
 let messageIdCounter = 0
@@ -26,6 +27,7 @@ export default function AIAssistantPage() {
   const [wrongContext, setWrongContext] = useState('')
   const [webSearchEnabled, setWebSearchEnabled] = useState(false)
   const [searching, setSearching] = useState(false)
+  const { attachments, addFromPicker, addFromClipboard, removeAttachment, clearAttachments } = useChatAttachments()
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -65,6 +67,7 @@ export default function AIAssistantPage() {
       role: 'user',
       content: input.trim(),
       timestamp: Date.now(),
+      attachments: attachments.length > 0 ? [...attachments] : undefined,
     }
 
     const assistantMsg: Message = {
@@ -76,6 +79,7 @@ export default function AIAssistantPage() {
 
     setMessages(prev => [...prev, userMsg, assistantMsg])
     setInput('')
+    clearAttachments()
     setLoading(true)
 
     const abortController = new AbortController()
@@ -101,6 +105,7 @@ export default function AIAssistantPage() {
         userInput: userMsg.content,
         ragContext: fullContext || undefined,
         signal: abortController.signal,
+        attachments: userMsg.attachments,
         onToken: (token) => {
           setMessages(prev => {
             const updated = [...prev]
@@ -219,6 +224,19 @@ export default function AIAssistantPage() {
                 }
               >
                 <div className="whitespace-pre-wrap">{msg.content}</div>
+                {msg.attachments && msg.attachments.length > 0 && (
+                  <div className="flex gap-1.5 mt-2 flex-wrap">
+                    {msg.attachments.map(att => (
+                      att.type === 'text' ? (
+                        <div key={att.id} className="px-2 py-1 text-xs rounded opacity-70"
+                          style={{ background: 'rgba(255,255,255,0.1)' }}>{att.name}</div>
+                      ) : (
+                        <img key={att.id} src={`data:${att.mimeType};base64,${att.data}`} alt={att.name}
+                          className="max-w-[200px] max-h-[150px] rounded-lg" />
+                      )
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -236,34 +254,67 @@ export default function AIAssistantPage() {
 
       {/* 输入区域 */}
       <div className="px-6 py-4" style={{ borderTop: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)'}` }}>
-        <div className="max-w-3xl mx-auto flex gap-2">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={webSearchEnabled ? '输入问题，将联网搜索答案... (Enter 发送)' : '输入问题... (Enter 发送，Shift+Enter 换行)'}
-            rows={1}
-            className="flex-1 px-4 py-2.5 rounded-xl text-sm resize-none placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-white/20"
-            style={{ background: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)', border: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)'}`, color: textColor }}
-          />
-          {loading ? (
-            <button
-              onClick={handleStop}
-              className="px-4 py-2.5 text-sm rounded-xl"
-              style={{ background: 'rgba(239,68,68,0.3)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(239,68,68,0.2)' }}
-            >
-              停止
-            </button>
-          ) : (
-            <button
-              onClick={handleSend}
-              disabled={!input.trim()}
-              className="px-4 py-2.5 text-sm rounded-xl text-white/80 disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ background: 'linear-gradient(145deg, rgba(59,130,246,0.3) 0%, rgba(37,99,235,0.2) 100%)', border: '1px solid rgba(59,130,246,0.2)' }}
-            >
-              发送
-            </button>
+        <div className="max-w-3xl mx-auto">
+          {/* 附件预览条 */}
+          {attachments.length > 0 && (
+            <div className="flex gap-2 mb-2 flex-wrap">
+              {attachments.map(att => (
+                <div key={att.id} className="relative group">
+                  {att.type === 'text' ? (
+                    <div className="px-2 py-1 text-xs rounded flex items-center gap-1"
+                      style={{ background: theme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: textColorSecondary }}>
+                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                      {att.name}
+                    </div>
+                  ) : (
+                    <img src={`data:${att.mimeType};base64,${att.data}`} alt={att.name}
+                      className="w-16 h-16 object-cover rounded-lg" />
+                  )}
+                  <button onClick={() => removeAttachment(att.id)}
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                    style={{ background: 'rgba(239,68,68,0.8)' }}>x</button>
+                </div>
+              ))}
+            </div>
           )}
+          <div className="flex gap-2">
+            <button onClick={addFromPicker}
+              className="px-3 py-2.5 text-sm rounded-xl flex-shrink-0"
+              style={{ color: textColorMuted, border: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)'}` }}
+              title="添加文件（图片、PDF、文本）">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+              </svg>
+            </button>
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onPaste={(e) => {
+                if (e.clipboardData.files.length > 0) {
+                  e.preventDefault()
+                  addFromClipboard(e.clipboardData)
+                }
+              }}
+              placeholder={webSearchEnabled ? '输入问题，将联网搜索答案... (Enter 发送)' : '输入问题... (Enter 发送，Shift+Enter 换行)'}
+              rows={1}
+              className="flex-1 px-4 py-2.5 rounded-xl text-sm resize-none placeholder-white/20 focus:outline-none focus:ring-1 focus:ring-white/20"
+              style={{ background: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)', border: `1px solid ${theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)'}`, color: textColor }}
+            />
+            {loading ? (
+              <button onClick={handleStop}
+                className="px-4 py-2.5 text-sm rounded-xl"
+                style={{ background: 'rgba(239,68,68,0.3)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                停止
+              </button>
+            ) : (
+              <button onClick={handleSend} disabled={!input.trim() && attachments.length === 0}
+                className="px-4 py-2.5 text-sm rounded-xl text-white/80 disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ background: 'linear-gradient(145deg, rgba(59,130,246,0.3) 0%, rgba(37,99,235,0.2) 100%)', border: '1px solid rgba(59,130,246,0.2)' }}>
+                发送
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

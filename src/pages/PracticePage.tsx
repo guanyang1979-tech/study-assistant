@@ -248,7 +248,16 @@ export default function PracticePage() {
       score: q.score,
       knowledgePoint: q.knowledgePoint,
     }))
-    await exportPracticeToPDF(paperQuestions, `针对性练习 — ${subject}`)
+    const kps = [...new Set(questions.map(q => q.knowledgePoint).filter(Boolean))]
+    await exportPracticeToPDF(
+      paperQuestions,
+      `针对性练习 — ${subject}`,
+      {
+        subject,
+        knowledgeRange: kps.length > 0 ? kps.join('、') : undefined,
+        createdAt: new Date().toLocaleString('zh-CN'),
+      }
+    )
   }
 
   return (

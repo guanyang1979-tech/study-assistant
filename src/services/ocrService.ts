@@ -1,5 +1,11 @@
 import type { Config } from '../types'
 
+// 清理 LLM 返回的 JSON 中的非法转义字符
+function cleanJsonString(text: string): string {
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
+  return text.replace(/\\(?!["\\/bfnrtu])/g, '')
+}
+
 // OCR 识别结果
 export interface OCRQuestion {
   index: number
@@ -160,7 +166,7 @@ export async function recognizeExamPaper(
     }
     body = {
       model: config.model,
-      max_tokens: 8192,
+
       messages: [{
         role: 'user',
         content: [
@@ -177,7 +183,7 @@ export async function recognizeExamPaper(
     }
     body = {
       model: config.model,
-      max_tokens: 8192,
+
       messages: [{
         role: 'user',
         content: [
@@ -217,7 +223,7 @@ export async function recognizeExamPaper(
     const jsonMatch = text.match(/\{[\s\S]*\}/)
     if (!jsonMatch) throw new Error('未找到有效的 JSON 结果')
 
-    const parsed = JSON.parse(jsonMatch[0])
+    const parsed = JSON.parse(cleanJsonString(jsonMatch[0]))
     const questions: OCRQuestion[] = (parsed.questions || []).map((q: any, i: number) => ({
       index: q.index || i + 1,
       content: q.content || '',

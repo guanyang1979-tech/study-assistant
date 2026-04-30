@@ -48,6 +48,8 @@ interface PaperData {
   totalScore: number
   timeLimit: number
   questions: PaperQuestion[]
+  knowledgeRange?: string
+  createdAt?: string
 }
 
 // 生成试卷 HTML
@@ -83,27 +85,39 @@ function generatePaperHTML(data: PaperData): string {
           font-size: 14px;
           line-height: 1.8;
           color: #000;
-          padding: 40px;
           background: #fff;
+        }
+        .page-wrapper {
+          padding: 25mm 20mm;
         }
         .header {
           text-align: center;
-          margin-bottom: 30px;
-          padding-bottom: 20px;
+          margin-bottom: 24px;
+          padding-bottom: 16px;
           border-bottom: 2px solid #000;
         }
         .header h1 {
           font-size: 22px;
           font-weight: bold;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
           letter-spacing: 2px;
+          color: #000;
         }
         .header .info {
           font-size: 13px;
-          color: #333;
+          color: #000;
         }
         .header .info span {
-          margin: 0 15px;
+          margin: 0 12px;
+        }
+        .header .meta {
+          font-size: 12px;
+          color: #000;
+          margin-top: 8px;
+          line-height: 1.6;
+        }
+        .header .meta div {
+          margin-top: 2px;
         }
         .question {
           margin-bottom: 20px;
@@ -118,29 +132,32 @@ function generatePaperHTML(data: PaperData): string {
         .question-index {
           font-weight: bold;
           font-size: 15px;
+          color: #000;
         }
         .question-type {
           font-size: 12px;
-          color: #666;
-          border: 1px solid #ccc;
+          color: #000;
+          border: 1px solid #999;
           padding: 1px 6px;
           border-radius: 3px;
         }
         .question-score {
           font-size: 12px;
-          color: #666;
+          color: #000;
           margin-left: auto;
         }
         .question-content {
           font-size: 14px;
           line-height: 1.8;
           margin-left: 4px;
+          color: #000;
         }
         .question-options {
           margin-top: 6px;
           margin-left: 4px;
           font-size: 14px;
           line-height: 1.8;
+          color: #000;
         }
         .answer-line {
           margin-top: 12px;
@@ -151,15 +168,22 @@ function generatePaperHTML(data: PaperData): string {
       </style>
     </head>
     <body>
-      <div class="header">
-        <h1>${escapeHtml(data.title)}</h1>
-        <div class="info">
-          <span>科目：${escapeHtml(data.subject)}</span>
-          <span>满分：${data.totalScore}分</span>
-          ${data.timeLimit > 0 ? `<span>时间：${data.timeLimit}分钟</span>` : ''}
+      <div class="page-wrapper">
+        <div class="header">
+          <h1>${escapeHtml(data.title)}</h1>
+          <div class="info">
+            <span>科目：${escapeHtml(data.subject)}</span>
+            <span>满分：${data.totalScore}分</span>
+            ${data.timeLimit > 0 ? `<span>时间：${data.timeLimit}分钟</span>` : ''}
+          </div>
+          ${(data.knowledgeRange || data.createdAt) ? `
+          <div class="meta">
+            ${data.knowledgeRange ? `<div>知识点：${escapeHtml(data.knowledgeRange)}</div>` : ''}
+            ${data.createdAt ? `<div>生成时间：${escapeHtml(data.createdAt)}</div>` : ''}
+          </div>` : ''}
         </div>
+        ${questionsHTML}
       </div>
-      ${questionsHTML}
     </body>
     </html>
   `
@@ -221,12 +245,19 @@ export async function exportPaperToPDF(data: PaperData, filename?: string): Prom
 }
 
 // 导出练习题为 PDF
-export async function exportPracticeToPDF(questions: PaperQuestion[], title: string, filename?: string): Promise<void> {
+export async function exportPracticeToPDF(
+  questions: PaperQuestion[],
+  title: string,
+  opts?: { subject?: string; knowledgeRange?: string; createdAt?: string },
+  filename?: string
+): Promise<void> {
   await exportPaperToPDF({
     title,
-    subject: '',
+    subject: opts?.subject || '',
     totalScore: questions.reduce((sum, q) => sum + q.score, 0),
     timeLimit: 0,
     questions,
+    knowledgeRange: opts?.knowledgeRange,
+    createdAt: opts?.createdAt,
   }, filename)
 }

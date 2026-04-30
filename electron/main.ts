@@ -596,6 +596,14 @@ function setupIpcHandlers() {
     return result.canceled ? [] : result.filePaths
   })
 
+  ipcMain.handle('select-text-files', async () => {
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: '文本文件', extensions: ['txt', 'md', 'json', 'csv'] }]
+    })
+    return result.canceled ? [] : result.filePaths
+  })
+
   // ---- 试卷 ----
   ipcMain.handle('get-exams', (_, userId: number) =>
     queryAll('SELECT * FROM exams WHERE user_id = ? ORDER BY date DESC', [userId])
@@ -615,6 +623,23 @@ function setupIpcHandlers() {
       return queryAll('SELECT * FROM questions WHERE user_id = ? AND subject = ? ORDER BY created_at DESC', [params.userId, params.subject])
     }
     return queryAll('SELECT * FROM questions WHERE user_id = ? ORDER BY created_at DESC', [params.userId])
+  })
+
+  ipcMain.handle('search-questions', (_, params: {
+    userId: number; keyword?: string; subject?: string; knowledgePoint?: string; type?: string
+  }) => {
+    let sql = 'SELECT * FROM questions WHERE user_id = ?'
+    const args: any[] = [params.userId]
+    if (params.subject) { sql += ' AND subject = ?'; args.push(params.subject) }
+    if (params.knowledgePoint) { sql += ' AND knowledge_point = ?'; args.push(params.knowledgePoint) }
+    if (params.type) { sql += ' AND type = ?'; args.push(params.type) }
+    if (params.keyword) {
+      sql += ' AND (content LIKE ? OR options LIKE ? OR answer LIKE ?)'
+      const kw = `%${params.keyword}%`
+      args.push(kw, kw, kw)
+    }
+    sql += ' ORDER BY created_at DESC'
+    return queryAll(sql, args)
   })
 
   ipcMain.handle('create-question', (_, question: any) => {
@@ -734,7 +759,7 @@ function setupIpcHandlers() {
 
   ipcMain.handle('ai-chat', async (event, params: {
     provider: string; baseUrl: string; apiKey: string; model: string
-    messages: { role: string; content: string }[]
+    messages: { role: string; content: string | any[] }[]
     requestId: string
   }) => {
     const requestId = params.requestId || Date.now().toString()
@@ -927,6 +952,14 @@ function setupIpcHandlers() {
       return buffer.toString('base64')
     } catch (error: any) {
       throw new Error(`读取图片失败: ${error.message}`)
+    }
+  })
+
+  ipcMain.handle('read-text-file', (_, filePath: string) => {
+    try {
+      return fs.readFileSync(filePath, 'utf-8')
+    } catch (error: any) {
+      throw new Error(`读取文本文件失败: ${error.message}`)
     }
   })
 

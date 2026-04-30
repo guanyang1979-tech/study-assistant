@@ -140,12 +140,22 @@ export interface AIResponse {
   tags?: string[]
 }
 
+// 附件
+export interface Attachment {
+  id: string
+  name: string
+  type: 'image' | 'pdf_page' | 'text'
+  data: string       // 图片为 base64，文本为文件内容
+  mimeType: string   // 'image/png', 'text/plain' 等
+}
+
 // 消息
 export interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
   timestamp: number
+  attachments?: Attachment[]
 }
 
 // 科目

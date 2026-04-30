@@ -17,6 +17,7 @@ const electronAPI = {
   selectDirectory: () => ipcRenderer.invoke('select-directory'),
   selectImages: () => ipcRenderer.invoke('select-images'),
   selectPdf: () => ipcRenderer.invoke('select-pdf'),
+  selectTextFiles: () => ipcRenderer.invoke('select-text-files'),
 
   // ---- 试卷 ----
   getExams: (userId: number) => ipcRenderer.invoke('get-exams', userId),
@@ -24,6 +25,7 @@ const electronAPI = {
 
   // ---- 题目 ----
   getQuestions: (params: { userId: number; subject?: string }) => ipcRenderer.invoke('get-questions', params),
+  searchQuestions: (params: { userId: number; keyword?: string; subject?: string; knowledgePoint?: string; type?: string }) => ipcRenderer.invoke('search-questions', params),
   createQuestion: (question: any) => ipcRenderer.invoke('create-question', question),
   createQuestionsBatch: (questions: any[]) => ipcRenderer.invoke('create-questions-batch', questions),
   createAnswer: (answer: any) => ipcRenderer.invoke('create-answer', answer),
@@ -69,6 +71,7 @@ const electronAPI = {
 
   // ---- 文件读取 ----
   readImageBase64: (imagePath: string) => ipcRenderer.invoke('read-image-base64', imagePath),
+  readTextFile: (filePath: string) => ipcRenderer.invoke('read-text-file', filePath),
 
   // ---- 系统 ----
   openExternal: (url: string) => ipcRenderer.invoke('open-external', url),

@@ -6,6 +6,7 @@ interface Message {
   role: 'user' | 'assistant'
   content: string
   timestamp: number
+  attachments?: { id: string; name: string; type: 'image' | 'pdf_page' | 'text'; data: string; mimeType: string }[]
 }
 
 interface AppStore {

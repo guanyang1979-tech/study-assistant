@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage'
 import MainLayout from './layouts/MainLayout'
 import DashboardPage from './pages/DashboardPage'
 import ExamInputPage from './pages/ExamInputPage'
+import QuestionBankPage from './pages/QuestionBankPage'
 import DiagnosisPage from './pages/DiagnosisPage'
 import PracticePage from './pages/PracticePage'
 import SmartPaperPage from './pages/SmartPaperPage'
@@ -83,6 +84,7 @@ export default function App() {
         <Route path="/" element={currentUser ? <MainLayout /> : <Navigate to="/login" />}>
           <Route index element={<DashboardPage />} />
           <Route path="exam-input" element={<ExamInputPage />} />
+          <Route path="question-bank" element={<QuestionBankPage />} />
           <Route path="diagnosis" element={<DiagnosisPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="smart-paper" element={<SmartPaperPage />} />

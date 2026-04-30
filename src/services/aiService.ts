@@ -1,4 +1,9 @@
-import type { Config, Message } from '../types'
+import type { Config, Message, Attachment } from '../types'
+
+type ContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
+  | { type: 'image_url'; image_url: { url: string } }
 
 let currentConfig: Config | null = null
 
@@ -41,8 +46,11 @@ export async function callAI(options: AICallOptions, configOverride?: Config): P
 
   const body: any = {
     model: config.model,
-    max_tokens: options.maxTokens || 4096,
     messages: options.messages,
+  }
+
+  if (options.maxTokens) {
+    body.max_tokens = options.maxTokens
   }
 
   if (config.provider === 'anthropic') {
@@ -78,7 +86,7 @@ export async function callAI(options: AICallOptions, configOverride?: Config): P
 let requestIdCounter = 0
 
 async function streamViaIPC(
-  messages: { role: string; content: string }[],
+  messages: { role: string; content: string | ContentBlock[] }[],
   onToken: (token: string) => void,
   signal?: AbortSignal
 ): Promise<string> {
@@ -149,6 +157,30 @@ export interface StreamChatOptions {
   ragContext?: string
   signal?: AbortSignal
   onToken: (token: string) => void
+  attachments?: Attachment[]
+}
+
+function buildUserContent(
+  text: string,
+  attachments: Attachment[] | undefined,
+  provider: string
+): string | ContentBlock[] {
+  if (!attachments || attachments.length === 0) return text
+
+  const blocks: ContentBlock[] = []
+  for (const att of attachments) {
+    if (att.type === 'text') {
+      blocks.push({ type: 'text', text: `\n\n[文件 ${att.name}]:\n${att.data}` })
+    } else if (att.type === 'image' || att.type === 'pdf_page') {
+      if (provider === 'anthropic') {
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: att.mimeType, data: att.data } })
+      } else {
+        blocks.push({ type: 'image_url', image_url: { url: `data:${att.mimeType};base64,${att.data}` } })
+      }
+    }
+  }
+  if (text) blocks.unshift({ type: 'text', text })
+  return blocks
 }
 
 export async function streamChatWithAI(options: StreamChatOptions): Promise<void> {
@@ -167,10 +199,16 @@ export async function streamChatWithAI(options: StreamChatOptions): Promise<void
     content: m.content,
   }))
 
+  const userContent = buildUserContent(
+    context + options.userInput,
+    options.attachments,
+    currentConfig!.provider
+  )
+
   await streamViaIPC([
     { role: 'system', content: '你是一个高中学习助手。请根据题目内容和对话历史回答学生问题。讲解要详细、易懂，适合高中生理解。' },
     ...conversationHistory,
-    { role: 'user', content: context + options.userInput },
+    { role: 'user', content: userContent },
   ], options.onToken, options.signal)
 }
 

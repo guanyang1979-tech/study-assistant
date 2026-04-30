@@ -129,6 +129,37 @@ ${weakInfo}试卷参数：
 - 只输出 JSON 数组，不要其他内容`
 }
 
+// 清理 LLM 返回的 JSON 中的非法转义字符
+function cleanJsonString(text: string): string {
+  // 移除 markdown 代码块包裹
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
+  // 修复非法转义：将 \X（非有效 JSON 转义）替换为 X
+  return text.replace(/\\(?!["\\/bfnrtu])/g, '')
+}
+
+// 尝试修复被截断的 JSON 数组
+function repairTruncatedJson(text: string): string {
+  const start = text.indexOf('[')
+  if (start === -1) return text
+  let depth = 0
+  let lastCompleteEnd = -1
+  let inString = false
+  let escape = false
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]
+    if (escape) { escape = false; continue }
+    if (ch === '\\') { escape = true; continue }
+    if (ch === '"') { inString = !inString; continue }
+    if (inString) continue
+    if (ch === '{') depth++
+    if (ch === '}') { depth--; if (depth === 0) lastCompleteEnd = i }
+  }
+  if (lastCompleteEnd > start) {
+    return text.substring(start, lastCompleteEnd + 1) + ']'
+  }
+  return text.substring(start) + ']'
+}
+
 // 调用 AI 生成练习题
 export async function generatePracticeQuestions(
   params: GenerateParams,
@@ -139,7 +170,6 @@ export async function generatePracticeQuestions(
 
   const text = await callAI({
     messages: [{ role: 'user', content: buildGeneratePrompt(params) }],
-    maxTokens: 8192,
   }, config)
 
   onProgress?.('正在解析结果...')
@@ -147,7 +177,15 @@ export async function generatePracticeQuestions(
   const jsonMatch = text.match(/\[[\s\S]*\]/)
   if (!jsonMatch) throw new Error('未找到有效的 JSON 结果')
 
-  const raw = JSON.parse(jsonMatch[0])
+  const cleaned = cleanJsonString(jsonMatch[0])
+  let raw: any[]
+  try {
+    raw = JSON.parse(cleaned)
+  } catch {
+    const repaired = repairTruncatedJson(cleaned)
+    raw = JSON.parse(repaired)
+  }
+
   return raw.map((q: any, i: number) => ({
     index: i + 1,
     content: q.content || '',
@@ -171,7 +209,6 @@ export async function generateSmartPaper(
 
   const text = await callAI({
     messages: [{ role: 'user', content: buildSmartPaperPrompt(params) }],
-    maxTokens: 12000,
   }, config)
 
   onProgress?.('正在解析结果...')
@@ -179,7 +216,14 @@ export async function generateSmartPaper(
   const jsonMatch = text.match(/\[[\s\S]*\]/)
   if (!jsonMatch) throw new Error('未找到有效的 JSON 结果')
 
-  const raw = JSON.parse(jsonMatch[0])
+  const cleaned = cleanJsonString(jsonMatch[0])
+  let raw: any[]
+  try {
+    raw = JSON.parse(cleaned)
+  } catch {
+    const repaired = repairTruncatedJson(cleaned)
+    raw = JSON.parse(repaired)
+  }
   const questions: GeneratedQuestion[] = raw.map((q: any, i: number) => ({
     index: q.index || i + 1,
     content: q.content || '',
